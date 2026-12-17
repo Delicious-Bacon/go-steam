@@ -3,7 +3,47 @@
 We generate Go code from SteamKit protocol descriptors, namely `steamlang` files and protocol buffer files.
 
 ## Dependencies
-1. Get SteamKit submodule: `git submodule update --init --recursive`.
+
+1. Update to the latest release (recommended if you want stable versions)
+If you specifically want the latest published releases/tags rather than potentially unstable development commits:
+```
+git -C generator/SteamKit fetch --tags
+git -C generator/Protobufs fetch --tags
+```
+
+
+Then inspect available tags:
+```
+git -C generator/SteamKit tag --sort=-version:refname
+git -C generator/Protobufs tag --sort=-version:refname
+```
+
+Checkout the desired release tags:
+```
+git -C generator/SteamKit checkout <SteamKit-release-tag>
+git -C generator/Protobufs checkout <Protobufs-release-tag>
+```
+
+Get SteamKit submodule: `git submodule update --init --recursive`.
+
+Finally:
+```
+git add generator/SteamKit generator/Protobufs
+git commit -m "Update submodules to latest releases"
+```
+
+
+Important distinction: git submodule update --remote does not select the latest GitHub release. It selects the latest commit on the configured tracking branch.
+GitHub+1
+
+
+For your two dependencies, I'd use option 2 if you want reproducible builds.
+
+You can verify the updated references with:
+git submodule status
+git diff --submodule
+
+
 2. Install [`protoc`](https://developers.google.com/protocol-buffers/docs/downloads), the protocol buffer compiler.
 
     ```
