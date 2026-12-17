@@ -22,4 +22,15 @@ We generate Go code from SteamKit protocol descriptors, namely `steamlang` files
 
 ## Execute generator
 
-Execute `go run generator.go clean proto steamlang` to clean build files, then build protocol buffer files and then build steamlang files.
+INSIDE THE generator FOLDER:
+
+Execute `go run generator.go clean proto steamlang` OR
+```
+env -u CustomAfterMicrosoftCommonTargets \
+    -u CustomAfterMicrosoftCommonCrossTargetingTargets \
+    -u EnableProjectDataOnBuild \
+    go run generator.go clean proto steamlang
+```
+if the dotnet tools fail due to VSCode integration.
+
+This clean builds the files, then builds protocol buffer files and then builds steamlang files.
