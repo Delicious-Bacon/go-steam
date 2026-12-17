@@ -22,8 +22,9 @@ var steamDirectoryCache *steamDirectory = &steamDirectory{}
 
 type steamDirectory struct {
 	sync.RWMutex
-	servers       []string
-	isInitialized bool
+	servers          []string
+	serversWebsocket []string
+	isInitialized    bool
 }
 
 // Get server list from steam directory and save it for later
@@ -38,9 +39,10 @@ func (sd *steamDirectory) Initialize() error {
 	defer resp.Body.Close()
 	r := struct {
 		Response struct {
-			ServerList []string
-			Result     uint32
-			Message    string
+			ServerList          []string `json:"serverlist"`
+			ServerListWebsocket []string `json:"serverlist_websockets"`
+			Result              uint32
+			Message             string
 		}
 	}{}
 	if err = json.NewDecoder(resp.Body).Decode(&r); err != nil {
@@ -52,7 +54,11 @@ func (sd *steamDirectory) Initialize() error {
 	if len(r.Response.ServerList) == 0 {
 		return fmt.Errorf("Steam returned zero servers for steam directory request\n")
 	}
+	if len(r.Response.ServerListWebsocket) == 0 {
+		return fmt.Errorf("Steam returned zero websocket servers for steam directory request\n")
+	}
 	sd.servers = r.Response.ServerList
+	sd.serversWebsocket = r.Response.ServerListWebsocket
 	sd.isInitialized = true
 	return nil
 }
@@ -66,6 +72,16 @@ func (sd *steamDirectory) GetRandomCM() *netutil.PortAddr {
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	addr := netutil.ParsePortAddr(sd.servers[rng.Int31n(int32(len(sd.servers)))])
 	return addr
+}
+
+func (sd *steamDirectory) GetRandomCMWebsocket() string {
+	sd.RLock()
+	defer sd.RUnlock()
+	if !sd.isInitialized {
+		panic("steam directory is not initialized")
+	}
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	return sd.serversWebsocket[rng.Int31n(int32(len(sd.servers)))]
 }
 
 func (sd *steamDirectory) IsInitialized() bool {

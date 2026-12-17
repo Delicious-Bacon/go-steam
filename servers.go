@@ -111,9 +111,13 @@ var CMServers = []string{
 	"162.254.193.46:27018",
 }
 
+var CMServersWebsocket = []string{
+	"cmp1-fra2.steamserver.net:27020", "cmp2-fra1.steamserver.net:27018", "cmp1-fra2.steamserver.net:27020", "cmp1-fra2.steamserver.net:27020", "cmp2-fra2.steamserver.net:27018", "cmp1-fra1.steamserver.net:27018", "cmp1-fra1.steamserver.net:27020", "cmp1-fra2.steamserver.net:27018", "cmp2-fra2.steamserver.net:27018", "cmp1-fra2.steamserver.net:27018", "cmp1-fra1.steamserver.net:27018", "cmp1-fra1.steamserver.net:27020", "cmp1-fra2.steamserver.net:27018", "cmp2-fra1.steamserver.net:27018", "cmp2-fra1.steamserver.net:27018", "cmp1-fra2.steamserver.net:27018", "cmp1-fra1.steamserver.net:27018", "cmp1-fra2.steamserver.net:27018", "cmp2-fra2.steamserver.net:27020", "cmp2-fra2.steamserver.net:27018", "cmp2-fra2.steamserver.net:27018", "cmp1-fra2.steamserver.net:27018", "cmp2-fra2.steamserver.net:27018", "cmp1-fra1.steamserver.net:27018", "cmp2-fra1.steamserver.net:27018", "cmp1-fra1.steamserver.net:27018", "cmp2-fra2.steamserver.net:27018", "cmp1-fra1.steamserver.net:27018", "cmp1-fra2.steamserver.net:27018", "cmp2-fra2.steamserver.net:27020", "cmp2-fra1.steamserver.net:27018", "cmp2-fra1.steamserver.net:27020", "cmp2-fra1.steamserver.net:27018", "cmp1-fra1.steamserver.net:27020", "cmp2-fra1.steamserver.net:27020", "cmp1-fra1.steamserver.net:27018", "cmp1-fra1.steamserver.net:27018", "cmp1-fra1.steamserver.net:27020", "cmp2-fra2.steamserver.net:27018", "cmp1-fra2.steamserver.net:27018", "cmp2-fra2.steamserver.net:27020", "cmp2-fra1.steamserver.net:27020", "cmp2-fra2.steamserver.net:27020", "cmp2-fra2.steamserver.net:27020", "cmp1-fra1.steamserver.net:27020", "cmp2-fra2.steamserver.net:27020", "cmp1-fra1.steamserver.net:27020", "cmp1-fra1.steamserver.net:27020", "cmp1-fra2.steamserver.net:27020", "cmp2-fra1.steamserver.net:27020", "cmp2-fra2.steamserver.net:27020", "cmp1-fra1.steamserver.net:27020", "cmp2-fra1.steamserver.net:27020", "cmp1-fra1.steamserver.net:27019", "cmp2-fra1.steamserver.net:27020", "cmp1-fra2.steamserver.net:27019", "cmp2-fra2.steamserver.net:27019", "cmp1-fra2.steamserver.net:27019", "cmp1-fra1.steamserver.net:27019", "cmp2-fra1.steamserver.net:27019", "cmp1-fra2.steamserver.net:27020", "cmp1-fra1.steamserver.net:27020", "cmp1-fra1.steamserver.net:27019", "cmp2-fra1.steamserver.net:27019", "cmp1-fra2.steamserver.net:27019", "cmp2-fra1.steamserver.net:27019", "cmp2-fra2.steamserver.net:27019", "cmp2-fra2.steamserver.net:27019", "cmp1-fra2.steamserver.net:27020", "cmp2-fra1.steamserver.net:27019", "cmp2-fra1.steamserver.net:27019", "cmp1-fra2.steamserver.net:27019", "cmp2-fra1.steamserver.net:27020", "cmp2-fra2.steamserver.net:27019", "cmp2-fra1.steamserver.net:27019", "cmp1-fra2.steamserver.net:27019", "cmp2-fra2.steamserver.net:27019", "cmp1-fra1.steamserver.net:27019", "cmp2-fra1.steamserver.net:27019", "cmp1-fra1.steamserver.net:27019", "cmp2-fra2.steamserver.net:27019", "cmp2-fra2.steamserver.net:27019", "cmp1-fra2.steamserver.net:27019", "cmp2-fra2.steamserver.net:27019", "cmp1-fra2.steamserver.net:27019", "cmp1-fra1.steamserver.net:27019", "cmp2-fra2.steamserver.net:27019", "cmp1-fra1.steamserver.net:443", "cmp1-fra2.steamserver.net:443", "cmp2-fra1.steamserver.net:443", "cmp1-fra1.steamserver.net:443", "cmp1-fra1.steamserver.net:443", "cmp2-fra1.steamserver.net:443", "cmp2-fra2.steamserver.net:443", "cmp2-fra1.steamserver.net:443", "cmp1-fra1.steamserver.net:443", "cmp1-fra1.steamserver.net:443", "cmp1-fra2.steamserver.net:443", "cmp2-fra2.steamserver.net:443", "cmp2-fra1.steamserver.net:443",
+}
+
 // GetRandomCM returns a random server from a built-in IP list.
 //
-// Prefer Client.Connect(), which uses IPs from the Steam Directory,
+// Prefer [Client.Connect], which uses IPs from the Steam Directory,
 // which is always more up-to-date.
 func GetRandomCM() *netutil.PortAddr {
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
@@ -122,4 +126,14 @@ func GetRandomCM() *netutil.PortAddr {
 		panic("invalid address in CMServers slice")
 	}
 	return addr
+}
+
+// GetRandomCMWebsocket returns a random websocket server from a built-in list.
+//
+// Prefer [Client.ConnectWebsocket], which uses IPs from the Steam Directory,
+// which is always more up-to-date.
+func GetRandomCMWebsocket() string {
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+
+	return CMServersWebsocket[rng.Int31n(int32(len(CMServersWebsocket)))]
 }

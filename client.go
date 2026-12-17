@@ -201,11 +201,27 @@ func (c *Client) SetProxyDialer(dialer proxy.ContextDialer) {
 	c.proxyDialer = dialer
 }
 
+func (c *Client) startConnection(conn connection) {
+	ctx, cancel := context.WithCancel(context.Background())
+
+	c.mutex.Lock()
+	c.conn = conn
+	c.writeChan = make(chan protocol.IMsg, 5)
+	c.ctx = ctx
+	c.cancel = cancel
+	c.mutex.Unlock()
+
+	go c.readLoop(ctx)
+	go c.writeLoop(ctx)
+}
+
 // Connects to a random Steam server and returns its address.
 // If this client is already connected, it is disconnected first.
 // This method tries to use an address from the Steam Directory and falls
 // back to the built-in server list if the Steam Directory can't be reached.
 // If you want to connect to a specific server, use `ConnectTo`.
+//
+// Deprecated: Steam CM connections should use [Client.ConnectWebSocket].
 func (c *Client) Connect(ctx context.Context) (*netutil.PortAddr, error) {
 	var server *netutil.PortAddr
 
@@ -226,12 +242,16 @@ func (c *Client) Connect(ctx context.Context) (*netutil.PortAddr, error) {
 // Connects to a specific server.
 // You may want to use one of the `GetRandom*CM()` functions in this package.
 // If this client is already connected, it is disconnected first.
+//
+// Deprecated: Steam CM connections should use [Client.ConnectToWebSocket].
 func (c *Client) ConnectTo(ctx context.Context, addr *netutil.PortAddr) error {
 	return c.ConnectToBind(ctx, addr)
 }
 
 // Connects to a specific server, and binds to a specified local IP
 // If this client is already connected, it is disconnected first.
+//
+// Deprecated: Steam CM connections should use [Client.ConnectToWebSocket].
 func (c *Client) ConnectToBind(ctx context.Context, addr *netutil.PortAddr) error {
 	if c.State() > StateDisconnected {
 
@@ -246,17 +266,49 @@ func (c *Client) ConnectToBind(ctx context.Context, addr *netutil.PortAddr) erro
 		return err
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	c.startConnection(conn)
+	return nil
+}
 
-	c.mutex.Lock()
-	c.conn = conn
-	c.writeChan = make(chan protocol.IMsg, 5)
-	c.ctx = ctx
-	c.cancel = cancel
-	c.mutex.Unlock()
+// ConnectWebSocket discovers Steam WebSocket CMs and connects to one.
+func (c *Client) ConnectWebSocket(ctx context.Context) error {
+	var server string
 
-	go c.readLoop(ctx)
-	go c.writeLoop(ctx)
+	// try to initialize the directory cache
+	if !steamDirectoryCache.IsInitialized() {
+		_ = steamDirectoryCache.Initialize()
+	}
+	if steamDirectoryCache.IsInitialized() {
+		server = steamDirectoryCache.GetRandomCMWebsocket()
+	} else {
+		server = GetRandomCMWebsocket()
+	}
+
+	return c.ConnectToWebSocket(ctx, server)
+}
+
+// ConnectToWebSocket connects to a specific Steam CM using WebSocket.
+// The address must be in host:port format.
+func (c *Client) ConnectToWebSocket(ctx context.Context, addr string) error {
+	if c.State() > StateDisconnected {
+		c.disconnect(false)
+	}
+
+	c.setState(StateConnecting)
+
+	conn, err := dialWebSocket(ctx, c.proxyDialer, addr)
+	if err != nil {
+		c.Fatalf(fmt.Errorf("dialWebSocket during connect failed: %w", err))
+		return err
+	}
+
+	c.tempSessionKey = nil
+	c.startConnection(conn)
+
+	// TLS already provides a secured channel.
+	// No ChannelEncrypt handshake is necessary.
+	c.setState(StateConnected)
+	c.Emit(&ConnectedEvent{})
 
 	return nil
 }

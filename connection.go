@@ -13,6 +13,7 @@ import (
 
 	"github.com/Philipp15b/go-steam/v3/cryptoutil"
 	"github.com/Philipp15b/go-steam/v3/protocol"
+	"github.com/gorilla/websocket"
 	"golang.org/x/net/proxy"
 )
 
@@ -144,4 +145,75 @@ func (c *tcpConnection) IsEncrypted() bool {
 	c.cipherMutex.RLock()
 	defer c.cipherMutex.RUnlock()
 	return c.ciph != nil
+}
+
+// wsConnection implements a Steam CM connection over WebSocket.
+// TLS provides transport encryption, so Steam channel encryption is unnecessary.
+type wsConnection struct {
+	conn *websocket.Conn
+}
+
+func dialWebSocket(
+	ctx context.Context,
+	maybeProxyDialer proxy.ContextDialer,
+	addr string,
+) (*wsConnection, error) {
+	endpoint := "wss://" + addr + "/cmsocket/"
+
+	dialer := websocket.Dialer{
+		HandshakeTimeout: 5 * time.Second,
+	}
+
+	if maybeProxyDialer != nil {
+		dialer.NetDialContext = maybeProxyDialer.DialContext
+	}
+
+	conn, resp, err := dialer.DialContext(ctx, endpoint, nil)
+	if err != nil {
+		if resp != nil {
+			return nil, fmt.Errorf(
+				"websocket handshake failed (HTTP %d): %w",
+				resp.StatusCode,
+				err,
+			)
+		}
+		return nil, fmt.Errorf("websocket connection failed: %w", err)
+	}
+
+	return &wsConnection{conn: conn}, nil
+}
+
+func (c *wsConnection) SetReadDeadline(t time.Time) error {
+	// Gorilla WebSocket connections cannot safely recover from read timeouts.
+	// Closing the connection interrupts ReadMessage when the client disconnects.
+	return nil
+}
+
+func (c *wsConnection) Read() (*protocol.Packet, error) {
+	messageType, data, err := c.conn.ReadMessage()
+	if err != nil {
+		return nil, err
+	}
+
+	if messageType != websocket.BinaryMessage {
+		return nil, fmt.Errorf("unexpected WebSocket message type: %d", messageType)
+	}
+
+	return protocol.NewPacket(data)
+}
+
+func (c *wsConnection) Write(message []byte) error {
+	return c.conn.WriteMessage(websocket.BinaryMessage, message)
+}
+
+func (c *wsConnection) Close() error {
+	return c.conn.Close()
+}
+
+func (c *wsConnection) SetEncryptionKey(key []byte) {
+	// TLS replaces Steam channel encryption.
+}
+
+func (c *wsConnection) IsEncrypted() bool {
+	return false
 }
