@@ -65,7 +65,7 @@ func cleanGlob(pattern string) {
 
 func buildSteamLanguage() {
 	print("# Building Steam Language")
-	execute("dotnet", []string{"run", "-c", "release", "-p", "./GoSteamLanguageGenerator", "./SteamKit", "../protocol/steamlang"})
+	execute("dotnet", []string{"run", "-c", "release", "--project", "./GoSteamLanguageGenerator", "./SteamKit", "../protocol/steamlang"})
 	execute("gofmt", []string{"-w", "../protocol/steamlang/enums.go", "../protocol/steamlang/messages.go"})
 }
 
@@ -121,11 +121,11 @@ var clientProtoFiles = map[string]string{
 
 	"enums.proto":             "unified/enums.pb.go",
 	"enums_productinfo.proto": "unified/enums_productinfo.pb.go",
-	"steammessages_unified_base.steamclient.proto":      "unified/base.pb.go",
-	"steammessages_auth.steamclient.proto":              "unified/auth.pb.go",
-	"steammessages_client_objects.proto":                "unified/client_objects.pb.go",
-	"steammessages_cloud.steamclient.proto":             "unified/cloud.pb.go",
-	"steammessages_credentials.steamclient.proto":       "unified/credentials.pb.go",
+	"steammessages_unified_base.steamclient.proto": "unified/base.pb.go",
+	"steammessages_auth.steamclient.proto":         "unified/auth.pb.go",
+	"steammessages_client_objects.proto":           "unified/client_objects.pb.go",
+	"steammessages_cloud.steamclient.proto":        "unified/cloud.pb.go",
+	"steammessages_credentials.steamclient.proto":  "unified/credentials.pb.go",
 	// "steammessages_deviceauth.steamclient.proto":        "unified/deviceauth.pb.go",
 	"steammessages_gamenotifications.steamclient.proto": "unified/gamenotifications.pb.go",
 	"steammessages_offline.steamclient.proto":           "unified/offline.pb.go",
@@ -183,9 +183,12 @@ func compileProto(srcBase, srcSubdir, proto, target string, opt []string) {
 	}
 
 	args := []string{
-		"-I=" + srcBase,
-		"-I=" + srcBase + "/google",
+		// "-I=" + srcBase,
+		// "-I=" + srcBase + "/google",
+		// "-I=" + srcBase + "/" + srcSubdir,
+		// "--go_out=" + outDir,
 		"-I=" + srcBase + "/" + srcSubdir,
+		"-I=" + srcBase,
 		"--go_out=" + outDir,
 	}
 	args = append(args, opt...)
