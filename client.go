@@ -201,8 +201,8 @@ func (c *Client) SetProxyDialer(dialer proxy.ContextDialer) {
 	c.proxyDialer = dialer
 }
 
-func (c *Client) startConnection(conn connection) {
-	ctx, cancel := context.WithCancel(context.Background())
+func (c *Client) startConnection(ctx context.Context, conn connection) {
+	ctx, cancel := context.WithCancel(ctx)
 
 	c.mutex.Lock()
 	c.conn = conn
@@ -213,6 +213,10 @@ func (c *Client) startConnection(conn connection) {
 
 	go c.readLoop(ctx)
 	go c.writeLoop(ctx)
+
+	c.Emit(ConnectedEventTCP{
+		Ctx: ctx,
+	})
 }
 
 // Connects to a random Steam server and returns its address.
@@ -266,7 +270,7 @@ func (c *Client) ConnectToBind(ctx context.Context, addr *netutil.PortAddr) erro
 		return err
 	}
 
-	c.startConnection(conn)
+	c.startConnection(ctx, conn)
 	return nil
 }
 
@@ -303,7 +307,7 @@ func (c *Client) ConnectToWebSocket(ctx context.Context, addr string) error {
 	}
 
 	c.tempSessionKey = nil
-	c.startConnection(conn)
+	c.startConnection(ctx, conn)
 
 	// TLS already provides a secured channel.
 	// No ChannelEncrypt handshake is necessary.

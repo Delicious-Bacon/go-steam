@@ -10,8 +10,21 @@ import (
 // This may be caused by a network error, for example.
 type FatalErrorEvent error
 
-type ConnectedEvent struct{
-	Ctx context.Context // Context sent during 
+// ConnectedEventTCP is emitted by the Client when TCP connection
+// is established.
+//
+// Deprecated: TCP should no longer be used.
+type ConnectedEventTCP struct {
+	Ctx context.Context // Context used for [Client.Connect]/[Client.ConnectTo]/[Client.ConnectToBind].
+}
+
+type ConnectedEvent struct {
+	// Context used in [Client.ConnectWebSocket]/[Client.ConnectToWebSocket].
+	//
+	// This context is NOT available during TCP connections due to
+	// limitations.
+	// See [ConnectedEventTCP].
+	Ctx context.Context
 }
 
 type DisconnectedEvent struct {
