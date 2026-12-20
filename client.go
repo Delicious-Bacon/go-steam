@@ -308,7 +308,9 @@ func (c *Client) ConnectToWebSocket(ctx context.Context, addr string) error {
 	// TLS already provides a secured channel.
 	// No ChannelEncrypt handshake is necessary.
 	c.setState(StateConnected)
-	c.Emit(&ConnectedEvent{})
+	c.Emit(&ConnectedEvent{
+		Ctx: ctx,
+	})
 
 	return nil
 }

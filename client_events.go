@@ -1,6 +1,8 @@
 package steam
 
 import (
+	"context"
+
 	"github.com/Philipp15b/go-steam/v3/netutil"
 )
 
@@ -8,7 +10,9 @@ import (
 // This may be caused by a network error, for example.
 type FatalErrorEvent error
 
-type ConnectedEvent struct{}
+type ConnectedEvent struct{
+	Ctx context.Context // Context sent during 
+}
 
 type DisconnectedEvent struct {
 	OnLoginFlow bool // True if the disconnect was caused by the login flow.
